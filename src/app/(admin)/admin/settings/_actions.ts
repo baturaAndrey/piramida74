@@ -6,9 +6,9 @@ import { audit } from "@/lib/admin/audit";
 import { TAGS } from "@/lib/cache-tags";
 import { siteSettings } from "@/lib/schema";
 import { mergeSettings, type SiteSettings } from "@/lib/settings-defaults";
-import { settingsSchema, telegramPiiSchema, type SettingsValues } from "./_schema";
+import { settingsSchema, messengerPiiSchema, type SettingsValues } from "./_schema";
 
-const PII_KEY = "telegramIncludePii" satisfies keyof SiteSettings;
+const PII_KEY = "messengerIncludePii" satisfies keyof SiteSettings;
 
 async function upsertSetting(tx: ActionCtx["tx"], key: keyof SiteSettings, value: unknown) {
   await tx
@@ -59,9 +59,9 @@ export const saveSettings = adminAction(
   { tags: [TAGS.settings] }
 );
 
-/** Флаг ПДн в Telegram: включение только с явным подтверждением; каждое изменение — в журнал. */
-export const setTelegramPii = adminAction(
-  telegramPiiSchema,
+/** Флаг ПДн в мессенджерах: включение только с явным подтверждением; каждое изменение — в журнал. */
+export const setMessengerPii = adminAction(
+  messengerPiiSchema,
   async (input, ctx) => {
     const [row] = await ctx.tx
       .select({ value: siteSettings.value })
@@ -72,7 +72,7 @@ export const setTelegramPii = adminAction(
     await upsertSetting(ctx.tx, PII_KEY, input.enabled);
     await audit(
       ctx.userId,
-      "settings.telegramIncludePii",
+      "settings.messengerIncludePii",
       "settings",
       PII_KEY,
       { from, to: input.enabled, confirmed: input.confirmed },

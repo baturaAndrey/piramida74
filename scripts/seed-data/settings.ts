@@ -50,6 +50,6 @@ export const SEED_SETTINGS: SiteSettings = {
   },
   // Реквизиты оператора ПДн даст клуб (action-required)
   operator: { name: "", inn: "", ogrn: "", address: "", email: CLUB_EMAIL },
-  telegramIncludePii: false,
+  messengerIncludePii: false,
   leadRetentionMonths: 12,
 };

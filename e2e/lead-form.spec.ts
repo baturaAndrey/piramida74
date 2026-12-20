@@ -13,7 +13,7 @@ import {
 } from "./helpers/leads";
 
 /**
- * Заявки с сайта (SMTP/Telegram не настроены: уведомления пропускаются, лид сохраняется).
+ * Заявки с сайта (SMTP/VK не настроены: уведомления пропускаются, лид сохраняется).
  * Каждый тест отправляет заявки со своего `x-real-ip` — лимит 5 заявок / 10 мин на IP.
  * Порядок важен (1 воркер, по порядку объявления): «Админка» проверяет лид из теста CTA,
  * rate limit — последний. Режим не serial: падение одного теста не отменяет остальные.
@@ -189,7 +189,7 @@ test.describe("Заявки", () => {
     // Уведомления пишутся в notifyStatus после ответа клиенту (after())
     await expect
       .poll(async () => Object.keys((await waitForLead(ctaLead!.phone)).notify_status))
-      .toEqual(expect.arrayContaining(["email", "telegram"]));
+      .toEqual(expect.arrayContaining(["email", "vk"]));
 
     await page.goto(`/admin/leads?q=${encodeURIComponent(ctaLead.name)}`);
     const listRow = rowByText(page, ctaLead.name);
@@ -218,10 +218,10 @@ test.describe("Заявки", () => {
     >`select status from leads where id = ${row.id}`;
     expect(saved?.status).toBe("in_progress");
 
-    // SMTP/Telegram не настроены → «пропущено», а не «ошибка»
-    const notify = page.locator("li", { has: page.getByText(/^(Email|Telegram):/) });
+    // SMTP/VK не настроены → «пропущено», а не «ошибка»
+    const notify = page.locator("li", { has: page.getByText(/^(Email|ВКонтакте):/) });
     await expect(notify).toHaveCount(2);
-    for (const channel of ["Email", "Telegram"]) {
+    for (const channel of ["Email", "ВКонтакте"]) {
       await expect(notify.filter({ hasText: `${channel}:` })).toContainText(
         "пропущено (не настроено)"
       );

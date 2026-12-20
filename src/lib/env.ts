@@ -34,8 +34,10 @@ const serverEnvSchema = z.object({
   SMTP_PASS: optionalString,
   SMTP_FROM: optionalString,
   LEADS_EMAIL_TO: optionalString,
-  TELEGRAM_BOT_TOKEN: optionalString,
-  TELEGRAM_CHAT_ID: optionalString,
+  /** Ключ доступа сообщества VK с правом «сообщения сообщества» — уведомления о заявках в беседу */
+  VK_GROUP_TOKEN: optionalString,
+  /** peer_id беседы: 2000000000 + id беседы (узнать — `pnpm vk:peers`) */
+  VK_PEER_ID: optionalString,
   CRON_SECRET: optionalString,
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
@@ -93,8 +95,10 @@ export function checkEnv(): void {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
     warnings.push("SMTP не настроен: email-уведомления о заявках будут пропущены.");
   }
-  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
-    warnings.push("Telegram не настроен: уведомления в Telegram будут пропущены.");
+  if (!process.env.VK_GROUP_TOKEN?.trim() || !process.env.VK_PEER_ID?.trim()) {
+    warnings.push(
+      "VK не настроен (VK_GROUP_TOKEN, VK_PEER_ID): уведомления в беседу будут пропущены."
+    );
   }
   if (!process.env.CRON_SECRET) {
     warnings.push("CRON_SECRET не задан: cron-маршруты будут отвечать 401.");

@@ -15,6 +15,13 @@
       "when": 1795366050788,
       "tag": "0001_user_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797788812805,
+      "tag": "0002_messenger_include_pii",
+      "breakpoints": true
     }
   ]
 }

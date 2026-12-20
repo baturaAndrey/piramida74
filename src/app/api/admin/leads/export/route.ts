@@ -10,6 +10,7 @@ import {
 import { audit } from "@/lib/admin/audit";
 import { getToday } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { NOTIFY_CHANNEL_IDS } from "@/lib/notify/channels";
 import { type Lead, type NotifyChannelStatus, leads } from "@/lib/schema";
 import { requireStaffAction, type AuthSession } from "@/lib/session";
 
@@ -71,10 +72,7 @@ function toCsvRow(lead: Lead): string {
     LEAD_STATUS_LABELS[lead.status],
     lead.comment,
     lead.pageUrl,
-    [
-      channelLabel("email", lead.notifyStatus.email),
-      channelLabel("telegram", lead.notifyStatus.telegram),
-    ].join(", "),
+    NOTIFY_CHANNEL_IDS.map((id) => channelLabel(id, lead.notifyStatus[id])).join(", "),
   ];
   return cells.map(csvCell).join(SEPARATOR);
 }

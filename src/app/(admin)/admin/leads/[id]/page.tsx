@@ -1,12 +1,13 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Send, ShieldOff } from "lucide-react";
+import { ArrowLeft, ShieldOff } from "lucide-react";
 import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton";
 import { PageHeader } from "@/components/admin/page-header";
 import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { NOTIFY_CHANNEL_IDS, NOTIFY_CHANNEL_LABELS } from "@/lib/notify/channels";
 import type { NotifyChannelStatus } from "@/lib/schema";
 import { requireStaff } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ import {
   LEAD_STATUS_LABELS,
   LEAD_TYPE_LABELS,
 } from "../_lib/labels";
+import { NOTIFY_CHANNEL_ICONS } from "../_lib/notify-icons";
 import { getLead, type LeadDetail } from "../_queries";
 import type { Metadata } from "next";
 
@@ -286,20 +288,21 @@ async function LeadContent({ params }: PageProps) {
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Уведомления</CardTitle>
-              <CardDescription>Email и Telegram администратору</CardDescription>
+              <CardDescription>Email и беседа ВКонтакте администраторов</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <ul className="space-y-3">
-                <ChannelStatus
-                  icon={<Mail className="h-4 w-4" aria-hidden />}
-                  label="Email"
-                  status={lead.notifyStatus.email}
-                />
-                <ChannelStatus
-                  icon={<Send className="h-4 w-4" aria-hidden />}
-                  label="Telegram"
-                  status={lead.notifyStatus.telegram}
-                />
+                {NOTIFY_CHANNEL_IDS.map((id) => {
+                  const Icon = NOTIFY_CHANNEL_ICONS[id];
+                  return (
+                    <ChannelStatus
+                      key={id}
+                      icon={<Icon className="h-4 w-4" aria-hidden />}
+                      label={NOTIFY_CHANNEL_LABELS[id]}
+                      status={lead.notifyStatus[id]}
+                    />
+                  );
+                })}
               </ul>
               <ResendNotificationButton id={lead.id} anonymized={lead.anonymizedAt !== null} />
             </CardContent>

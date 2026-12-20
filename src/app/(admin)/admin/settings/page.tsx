@@ -7,8 +7,8 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/queries/settings";
 import { mediaAssets } from "@/lib/schema";
 import { requireStaff } from "@/lib/session";
+import { MessengerPiiSwitch } from "./_components/messenger-pii-switch";
 import { SettingsForm } from "./_components/settings-form";
-import { TelegramPiiSwitch } from "./_components/telegram-pii-switch";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Настройки" };
@@ -30,7 +30,7 @@ async function loadOgImage(id: string | null): Promise<MediaDto | null> {
 async function SettingsContent() {
   await requireStaff();
   // После updateTag(settings) getSettings возвращает свежие значения
-  const { telegramIncludePii, ...settings } = await getSettings();
+  const { messengerIncludePii, ...settings } = await getSettings();
   const ogImage = await loadOgImage(settings.seoDefaults.ogImageMediaId);
 
   return (
@@ -39,7 +39,7 @@ async function SettingsContent() {
         title="Настройки сайта"
         description="Контакты, тексты главной, SEO, реквизиты оператора ПДн и срок хранения заявок."
       />
-      <TelegramPiiSwitch enabled={telegramIncludePii} />
+      <MessengerPiiSwitch enabled={messengerIncludePii} />
       <SettingsForm initial={settings} ogImage={ogImage} />
     </div>
   );

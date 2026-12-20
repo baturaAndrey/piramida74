@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { SiteSettings } from "@/lib/settings-defaults";
 
-/** Все ключи SiteSettings, кроме флага ПДн в Telegram (он меняется отдельным Switch с подтверждением) */
-export type SettingsValues = Omit<SiteSettings, "telegramIncludePii">;
+/** Все ключи SiteSettings, кроме флага ПДн в мессенджерах (он меняется отдельным Switch с подтверждением) */
+export type SettingsValues = Omit<SiteSettings, "messengerIncludePii">;
 
 export const HERO_BADGES_MIN = 1;
 export const HERO_BADGES_MAX = 10;
@@ -26,7 +26,7 @@ const httpsUrlOrEmpty = z.union([
 ]);
 
 /**
- * Схема формы и Server Action `saveSettings`: ровно ключи SiteSettings без `telegramIncludePii`.
+ * Схема формы и Server Action `saveSettings`: ровно ключи SiteSettings без `messengerIncludePii`.
  * `satisfies` гарантирует, что вход и выход схемы совпадают с типом настроек.
  */
 export const settingsSchema = z.object({
@@ -93,9 +93,9 @@ export const settingsSchema = z.object({
     .max(RETENTION_MAX, "От 1 до 120"),
 }) satisfies z.ZodType<SettingsValues, SettingsValues>;
 
-export const telegramPiiSchema = z
+export const messengerPiiSchema = z
   .object({ enabled: z.boolean(), confirmed: z.boolean() })
   .refine((v) => !v.enabled || v.confirmed, {
-    message: "Подтвердите согласие на трансграничную передачу",
+    message: "Подтвердите передачу персональных данных в мессенджер",
     path: ["confirmed"],
   });

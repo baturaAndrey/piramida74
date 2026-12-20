@@ -15,6 +15,7 @@ import {
 import { createdAt, id, updatedAt } from "./_common";
 import { promotions, tournaments } from "./club";
 import { callbackWindowEnum, leadStatusEnum, leadTypeEnum, legalDocTypeEnum } from "./enums";
+import type { NotifyChannelId } from "../notify/channels";
 
 export const legalDocuments = pgTable(
   "legal_documents",
@@ -36,7 +37,8 @@ export const legalDocuments = pgTable(
 );
 
 export type NotifyChannelStatus = { ok: boolean; error?: string; at: string };
-export type LeadNotifyStatus = { email?: NotifyChannelStatus; telegram?: NotifyChannelStatus };
+/** Ключи — каналы из `notify/channels` (email, vk…); в старых строках могут остаться ключи удалённых каналов */
+export type LeadNotifyStatus = Partial<Record<NotifyChannelId, NotifyChannelStatus>>;
 
 export const leads = pgTable(
   "leads",

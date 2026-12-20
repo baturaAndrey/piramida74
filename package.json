@@ -23,7 +23,8 @@
     "db:studio": "drizzle-kit studio",
     "seed": "tsx --env-file=.env scripts/seed.ts",
     "seed:admin": "tsx --env-file=.env scripts/seed-admin.ts",
-    "import:images": "tsx --env-file=.env scripts/import-legacy-images.ts"
+    "import:images": "tsx --env-file=.env scripts/import-legacy-images.ts",
+    "vk:peers": "tsx --env-file-if-exists=.env scripts/vk-peers.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
