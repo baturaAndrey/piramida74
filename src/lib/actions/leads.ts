@@ -8,21 +8,13 @@ import { calculateQuote, type Quote } from "@/lib/calculator";
 import { minToClock } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getClientEnv } from "@/lib/env";
-import { channelStatus } from "@/lib/notify/channel-status";
-import { sendEmail } from "@/lib/notify/email";
-import {
-  type LeadForNotify,
-  type LeadQuoteForNotify,
-  leadEmail,
-  leadTelegram,
-} from "@/lib/notify/lead-templates";
-import { sendTelegram } from "@/lib/notify/telegram";
+import { sendLeadNotifications } from "@/lib/notify/lead-notifications";
+import type { LeadForNotify, LeadQuoteForNotify } from "@/lib/notify/lead-templates";
 import { normalizePhone } from "@/lib/phone";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp, hashIp, UNKNOWN_IP } from "@/lib/request-ip";
 import {
   legalDocuments,
-  type LeadNotifyStatus,
   leads,
   type NewLead,
   promotions,
@@ -56,7 +48,7 @@ function rateLimitFor(ip: string) {
 const USER_AGENT_MAX = 300;
 const SECONDS_PER_MINUTE = 60;
 const NUMERIC_FIELDS = new Set(["guests"]);
-const PII_SETTING_KEY = "telegramIncludePii";
+const PII_SETTING_KEY = "messengerIncludePii";
 
 const GENERIC_ERROR = "Не удалось отправить заявку. Позвоните нам или попробуйте позже.";
 const QUOTE_ERROR = {
@@ -149,7 +141,7 @@ export async function submitLead(raw: unknown): Promise<SubmitLeadResult> {
       values.guests = qi.data.guests;
 
       const hallName = catalog.halls.find((hall) => hall.id === qi.data.hallId)?.name ?? null;
-      quoteForNotify = toNotifyQuote(quote, hallName, qi.data.tables);
+      quoteForNotify = toNotifyQuote(quote, hallName, qi.data.tables, qi.data.durationMin);
     }
 
     const [lead] = await db.insert(leads).values(values).returning();
@@ -228,7 +220,12 @@ async function findTournamentTitle(id: string): Promise<string | null> {
   return row?.title ?? null;
 }
 
-function toNotifyQuote(quote: Quote, hallName: string | null, tables: number): LeadQuoteForNotify {
+function toNotifyQuote(
+  quote: Quote,
+  hallName: string | null,
+  tables: number,
+  durationMin: number
+): LeadQuoteForNotify {
   return {
     lines: quote.lines,
     rentalTotal: quote.rentalTotal,
@@ -236,13 +233,15 @@ function toNotifyQuote(quote: Quote, hallName: string | null, tables: number): L
     total: quote.total,
     perGuest: quote.perGuest,
     warnings: quote.warnings,
+    promoHints: quote.promoHints,
     hallName,
     tables,
+    durationMin,
   };
 }
 
-/** Флаг ПДн в Telegram читается напрямую из site_settings (значение jsonb; нет строки → false). */
-async function readTelegramIncludePii(): Promise<boolean> {
+/** Флаг ПДн в мессенджерах читается напрямую из site_settings (значение jsonb; нет строки → false). */
+async function readMessengerIncludePii(): Promise<boolean> {
   const [row] = await db
     .select({ value: siteSettings.value })
     .from(siteSettings)
@@ -251,25 +250,17 @@ async function readTelegramIncludePii(): Promise<boolean> {
   return row?.value === true;
 }
 
-/** Отправка email + Telegram и запись результата в leads.notifyStatus. Никогда не бросает. */
+/** Отправка email + мессенджеры и запись результата в leads.notifyStatus. Никогда не бросает. */
 async function notifyLeadSafely(lead: LeadForNotify): Promise<void> {
   try {
-    const includePii = await readTelegramIncludePii().catch((err: unknown) => {
+    const includePii = await readMessengerIncludePii().catch((err: unknown) => {
       console.error(
-        "[submitLead] telegramIncludePii read failed:",
+        "[submitLead] messengerIncludePii read failed:",
         err instanceof Error ? err.message : err
       );
       return false;
     });
-    // async-обёртки: синхронная ошибка шаблона тоже станет rejected-результатом своего канала
-    const [email, telegram] = await Promise.allSettled([
-      (async () => sendEmail(leadEmail(lead)))(),
-      (async () => sendTelegram(leadTelegram(lead, { includePii })))(),
-    ]);
-    const notifyStatus: LeadNotifyStatus = {
-      email: channelStatus(email),
-      telegram: channelStatus(telegram),
-    };
+    const notifyStatus = await sendLeadNotifications(lead, { includePii });
     await db.update(leads).set({ notifyStatus }).where(eq(leads.id, lead.id));
   } catch (err) {
     console.error("[submitLead] notify failed:", err instanceof Error ? err.message : err);

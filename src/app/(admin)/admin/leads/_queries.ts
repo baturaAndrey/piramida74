@@ -1,6 +1,7 @@
 import "server-only";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { NOTIFY_CHANNEL_IDS, type NotifyChannelId } from "@/lib/notify/channels";
 import {
   halls,
   legalDocuments,
@@ -37,7 +38,7 @@ export type LeadRow = {
   guests: number | null;
   quoteTotal: number | null;
   anonymized: boolean;
-  notify: { email: NotifyState; telegram: NotifyState };
+  notify: Record<NotifyChannelId, NotifyState>;
 };
 
 export type LeadsListResult = { rows: LeadRow[]; total: number; page: number; pageCount: number };
@@ -49,7 +50,9 @@ function notifyState(channel: NotifyChannelStatus | undefined): NotifyState {
 }
 
 export function toNotifyStates(status: LeadNotifyStatus): LeadRow["notify"] {
-  return { email: notifyState(status.email), telegram: notifyState(status.telegram) };
+  return Object.fromEntries(
+    NOTIFY_CHANNEL_IDS.map((id) => [id, notifyState(status[id])])
+  ) as LeadRow["notify"];
 }
 
 /** Страница списка: 50 строк, `createdAt desc`, общее число по тем же фильтрам */

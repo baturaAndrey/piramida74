@@ -27,7 +27,8 @@ export type SiteSettings = {
   aboutPoints: { title: string; text: string }[];
   seoDefaults: { title: string; description: string; ogImageMediaId: string | null };
   operator: { name: string; inn: string; ogrn: string; address: string; email: string };
-  telegramIncludePii: boolean;
+  /** Включать имя, телефон и комментарий в уведомления мессенджеров (VK); по умолчанию — нет */
+  messengerIncludePii: boolean;
   leadRetentionMonths: number;
 };
 
@@ -75,7 +76,7 @@ export const SETTINGS_DEFAULTS: SiteSettings = {
     ogImageMediaId: null,
   },
   operator: { name: "", inn: "", ogrn: "", address: "", email: "biliyard174@yandex.ru" },
-  telegramIncludePii: false,
+  messengerIncludePii: false,
   leadRetentionMonths: 12,
 };
 

@@ -6,15 +6,8 @@ import { z } from "zod";
 import { ActionError, type ActionResult, adminAction } from "@/lib/admin/action";
 import { audit } from "@/lib/admin/audit";
 import { db } from "@/lib/db";
-import { channelStatus } from "@/lib/notify/channel-status";
-import { sendEmail } from "@/lib/notify/email";
-import {
-  type LeadForNotify,
-  type LeadQuoteForNotify,
-  leadEmail,
-  leadTelegram,
-} from "@/lib/notify/lead-templates";
-import { sendTelegram } from "@/lib/notify/telegram";
+import { sendLeadNotifications } from "@/lib/notify/lead-notifications";
+import type { LeadForNotify, LeadQuoteForNotify } from "@/lib/notify/lead-templates";
 import { getSettings } from "@/lib/queries/settings";
 import { leads, type LeadNotifyStatus } from "@/lib/schema";
 import { requireStaffAction } from "@/lib/session";
@@ -99,9 +92,9 @@ const ERR_ANONYMIZED = "Персональные данные заявки уд�
 const ERR_INTERNAL = "Внутренняя ошибка. Попробуйте ещё раз.";
 
 /**
- * Повторная отправка email + Telegram; результат пишется в leads.notifyStatus и возвращается клиенту.
+ * Повторная отправка email + мессенджеры; результат пишется в leads.notifyStatus и возвращается клиенту.
  *
- * Не через `adminAction`: тот держит транзакцию открытой на всё время handler'а, а SMTP/Telegram
+ * Не через `adminAction`: тот держит транзакцию открытой на всё время handler'а, а SMTP/VK
  * могут отвечать секундами. Поэтому: проверка роли → чтение заявки → отправка вне транзакции →
  * короткая транзакция только для notifyStatus + аудита. Публичного кэша заявки не касаются —
  * `updateTag` не нужен, клиент сам делает `router.refresh()`.
@@ -128,16 +121,9 @@ export async function resendLeadNotification(
 
     const settings = await getSettings();
     const notifyLead = toLeadForNotify(lead);
-    // async-обёртки: синхронная ошибка шаблона тоже станет rejected-результатом своего канала
-    const [email, telegram] = await Promise.allSettled([
-      (async () => sendEmail(leadEmail(notifyLead)))(),
-      (async () =>
-        sendTelegram(leadTelegram(notifyLead, { includePii: settings.telegramIncludePii })))(),
-    ]);
-    const notifyStatus: LeadNotifyStatus = {
-      email: channelStatus(email),
-      telegram: channelStatus(telegram),
-    };
+    const notifyStatus = await sendLeadNotifications(notifyLead, {
+      includePii: settings.messengerIncludePii,
+    });
 
     // Заявку могли удалить, пока шла отправка: тогда статус писать некуда, но уведомление уже ушло
     const updated = await db.transaction(async (tx) => {
@@ -173,8 +159,10 @@ function toLeadForNotify(lead: LeadDetail): LeadForNotify {
       total: snapshotQuote.total,
       perGuest: snapshotQuote.perGuest,
       warnings: snapshotQuote.warnings,
+      promoHints: snapshotQuote.promoHints,
       hallName: lead.hallName,
       tables: lead.snapshot?.input?.tables ?? null,
+      durationMin: lead.snapshot?.input?.durationMin ?? null,
     };
   }
   return {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { NOTIFY_CHANNEL_IDS, NOTIFY_CHANNEL_LABELS } from "@/lib/notify/channels";
 import type { NotifyChannelStatus } from "@/lib/schema";
 import { resendLeadNotification } from "../_actions";
 
@@ -27,10 +28,12 @@ export function ResendNotificationButton({ id, anonymized }: ResendNotificationB
         toast.error(result.error);
         return;
       }
-      const { email, telegram } = result.data;
-      const summary = `${describe("Email", email)}; ${describe("Telegram", telegram)}`;
-      if (email?.ok && telegram?.ok) toast.success("Уведомления отправлены");
-      else if (email?.ok || telegram?.ok) toast.warning(summary);
+      const statuses = NOTIFY_CHANNEL_IDS.map((id) => result.data[id]);
+      const summary = NOTIFY_CHANNEL_IDS.map((id) =>
+        describe(NOTIFY_CHANNEL_LABELS[id], result.data[id])
+      ).join("; ");
+      if (statuses.every((s) => s?.ok)) toast.success("Уведомления отправлены");
+      else if (statuses.some((s) => s?.ok)) toast.warning(summary);
       else toast.error(summary);
       router.refresh();
     });

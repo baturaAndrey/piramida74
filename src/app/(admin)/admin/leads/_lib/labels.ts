@@ -1,5 +1,5 @@
 // Изоморфный модуль: подписи и форматтеры раздела «Заявки» (без серверных импортов —
-// поэтому подписи окна звонка не берутся из notify/lead-templates, он тянет env и telegram).
+// поэтому подписи окна звонка не берутся из notify/lead-templates, он тянет env).
 import { z } from "zod";
 import type { QuoteLineKind } from "@/lib/calculator";
 import { TZ } from "@/lib/dates";
@@ -57,7 +57,7 @@ export const CALLBACK_WINDOW_LABELS: Record<CallbackWindow, string> = {
   week: "На этой неделе",
 };
 
-/** Ошибка sendEmail/sendTelegram, когда канал не настроен (нет SMTP / бота) */
+/** Ошибка канала уведомлений, когда он не настроен (нет SMTP / токена VK) */
 const NOTIFY_NOT_CONFIGURED = "not_configured";
 
 /** Канал не настроен — это пропуск уведомления, а не сбой отправки */

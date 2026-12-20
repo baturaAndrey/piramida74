@@ -18,13 +18,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { setTelegramPii } from "../_actions";
+import { setMessengerPii } from "../_actions";
 
 const WARNING =
-  "Telegram хранит данные за пределами РФ. Включая этот флаг, вы осознанно соглашаетесь на трансграничную передачу персональных данных клиентов. По умолчанию выключено.";
+  "Сообщения хранятся на серверах ВКонтакте и видны всем участникам беседы. Включайте, только если в беседе состоят лишь сотрудники клуба, а передача данных в мессенджер отражена в политике обработки персональных данных. По умолчанию выключено.";
 
-/** Отдельный от основной формы переключатель ПДн в Telegram: включение — только через подтверждение. */
-export function TelegramPiiSwitch({ enabled }: { enabled: boolean }) {
+/** Отдельный от основной формы переключатель ПДн в мессенджерах (VK): включение — только через подтверждение. */
+export function MessengerPiiSwitch({ enabled }: { enabled: boolean }) {
   const router = useRouter();
   const [checked, setChecked] = useState(enabled);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -33,7 +33,7 @@ export function TelegramPiiSwitch({ enabled }: { enabled: boolean }) {
 
   function apply(next: boolean, withConfirmation: boolean) {
     startTransition(async () => {
-      const result = await setTelegramPii({ enabled: next, confirmed: withConfirmation });
+      const result = await setMessengerPii({ enabled: next, confirmed: withConfirmation });
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -42,8 +42,8 @@ export function TelegramPiiSwitch({ enabled }: { enabled: boolean }) {
       setDialogOpen(false);
       toast.success(
         result.data.enabled
-          ? "Имя и телефон будут приходить в Telegram"
-          : "Имя и телефон больше не отправляются в Telegram"
+          ? "Имя и телефон будут приходить в беседу ВКонтакте"
+          : "Имя и телефон больше не отправляются в беседу ВКонтакте"
       );
       router.refresh();
     });
@@ -62,21 +62,21 @@ export function TelegramPiiSwitch({ enabled }: { enabled: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Уведомления в Telegram</CardTitle>
+        <CardTitle>Уведомления в беседу ВКонтакте</CardTitle>
         <CardDescription>
-          По умолчанию в Telegram приходят только номер заявки, тип и ссылка на админку.
+          По умолчанию в беседу приходят только номер заявки, тип и ссылка на админку.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start gap-3">
           <Switch
-            id="telegram-pii"
+            id="messenger-pii"
             checked={checked}
             disabled={pending}
             onCheckedChange={handleToggle}
           />
-          <Label htmlFor="telegram-pii" className="leading-snug">
-            Включать имя и телефон в Telegram-уведомления
+          <Label htmlFor="messenger-pii" className="leading-snug">
+            Включать имя, телефон и комментарий в уведомления ВКонтакте
           </Label>
         </div>
         <p className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
@@ -93,17 +93,17 @@ export function TelegramPiiSwitch({ enabled }: { enabled: boolean }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Передавать имя и телефон в Telegram?</AlertDialogTitle>
+            <AlertDialogTitle>Передавать имя и телефон в беседу ВКонтакте?</AlertDialogTitle>
             <AlertDialogDescription>{WARNING}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex items-start gap-2">
             <Checkbox
-              id="telegram-pii-confirm"
+              id="messenger-pii-confirm"
               checked={confirmed}
               disabled={pending}
               onCheckedChange={(value) => setConfirmed(value === true)}
             />
-            <Label htmlFor="telegram-pii-confirm" className="leading-snug font-normal">
+            <Label htmlFor="messenger-pii-confirm" className="leading-snug font-normal">
               Я понимаю и беру ответственность
             </Label>
           </div>

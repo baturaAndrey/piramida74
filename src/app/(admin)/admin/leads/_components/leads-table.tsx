@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Mail, Send } from "lucide-react";
 import { DataTable } from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { NOTIFY_CHANNEL_IDS, NOTIFY_CHANNEL_LABELS } from "@/lib/notify/channels";
 import { cn } from "@/lib/utils";
 import { DeleteLeadsButton } from "./delete-leads-button";
 import {
@@ -13,6 +13,7 @@ import {
   LEAD_STATUS_LABELS,
   LEAD_TYPE_LABELS,
 } from "../_lib/labels";
+import { NOTIFY_CHANNEL_ICONS } from "../_lib/notify-icons";
 import type { LeadRow, NotifyState } from "../_queries";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -44,11 +45,15 @@ function Cell({
 }
 
 function NotifyIcons({ notify }: { notify: LeadRow["notify"] }) {
-  const label = `Email: ${NOTIFY_TEXT[notify.email]}, Telegram: ${NOTIFY_TEXT[notify.telegram]}`;
+  const label = NOTIFY_CHANNEL_IDS.map(
+    (id) => `${NOTIFY_CHANNEL_LABELS[id]}: ${NOTIFY_TEXT[notify[id]]}`
+  ).join(", ");
   return (
     <span className="inline-flex items-center gap-2" title={label} aria-label={label} role="img">
-      <Mail className={cn("h-4 w-4", NOTIFY_CLASSES[notify.email])} aria-hidden />
-      <Send className={cn("h-4 w-4", NOTIFY_CLASSES[notify.telegram])} aria-hidden />
+      {NOTIFY_CHANNEL_IDS.map((id) => {
+        const Icon = NOTIFY_CHANNEL_ICONS[id];
+        return <Icon key={id} className={cn("h-4 w-4", NOTIFY_CLASSES[notify[id]])} aria-hidden />;
+      })}
     </span>
   );
 }
